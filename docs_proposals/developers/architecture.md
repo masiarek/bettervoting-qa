@@ -2,7 +2,7 @@
 
 **What happens after a voter clicks Submit?** BetterVoting saves the ballot. Later, when someone opens Results, the server reads the current ballots and counts each race. The Sandbox takes a shorter path. It sends practice scores straight to the same counting code.
 
-This guide follows those paths through [BetterVoting on GitHub](https://github.com/Equal-Vote/bettervoting/). To see the counting logic first, [try the six-ballot example](#why-angel-finishes-second).
+See the [BetterVoting developer documentation](https://docs.bettervoting.com/contributions/1_developers.html) for local setup, testing and contribution instructions. To explore the code, [open the repository](https://github.com/Equal-Vote/bettervoting/) or [try the six-ballot example](#why-angel-finishes-second).
 
 **[Follow one ballot through the code](../../reference/ballot-trace.html)** in an interactive walkthrough, or read [Architecture changes under review](../../analysis/architecture-pull-requests.md).
 
