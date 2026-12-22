@@ -8,6 +8,10 @@ QA test cases, bug analysis, and issue notes for [Equal-Vote/bettervoting](https
 
 Working notes between Adam and Claude. One test case = one Markdown page, versioned, so it can be updated in place instead of copy-pasted between chat and Google Docs.
 
+## New to the codebase?
+
+[How BetterVoting works](docs_proposals/developers/architecture.md) traces a ballot from the browser to the count. [Follow a ballot step by step](reference/ballot-trace.html) to see the data at each stage. [Architecture changes under review](analysis/architecture-pull-requests.md) shows how proposed changes fit together, with a worked Equal Support example.
+
 ## Ground rules
 
 This repo is **public**, so that its pages can be cross-referenced from upstream GitHub issues. Two rules follow from that, and they are not optional.

@@ -1,5 +1,7 @@
 # Docs proposal — Voter Lists
 
+For developers, see [How BetterVoting works](developers/architecture.md), the [BetterVoting documentation branch](https://github.com/masiarek/star-server/blob/docs/developer-architecture/docs/contributions/developers/0_architecture.md) and the separate [guide to pull requests under review](../analysis/architecture-pull-requests.md).
+
 > **Other proposals in this folder:** [`finding_your_elections.md`](finding_your_elections.md) — a
 > draft **Finding Your Elections** page (the `/manage` list, what an election ID is, and why an
 > archived election vanishes) · [`creating_elections_with_the_api.md`](creating_elections_with_the_api.md)

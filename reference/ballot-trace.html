@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Follow a ballot through BetterVoting</title>
+<style>
+* { box-sizing: border-box }
+:root { --ink:#152f32; --deep:#10554b; --edge:#d3e1dd; --paper:#f5f8f6; --muted:#526663 }
+body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.5 system-ui, sans-serif }
+main { max-width:1120px; margin:auto; padding:0 32px 36px }
+header, footer, .actions, .bar { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap }
+header { padding:22px 0; border-bottom:1px solid var(--edge) }
+a { color:var(--deep); text-underline-offset:4px; text-decoration-thickness:1px }
+a:hover { text-decoration-thickness:2px }
+button { cursor:pointer; color:inherit; font:inherit; font-weight:600; border:0; background:transparent }
+:focus-visible { outline:3px solid #994500; outline-offset:3px }
+h1, h2, p { margin:0 }
+h1 { font-size:clamp(1.85rem,4vw,2.8rem); letter-spacing:-.035em; line-height:1.13; margin:32px 0 10px }
+h2 { font-size:1.35rem; letter-spacing:-.02em; line-height:1.25 }
+.intro { max-width:73ch; color:var(--muted); margin-bottom:26px }
+.layout { display:grid; grid-template-columns:minmax(300px, .84fr) minmax(0, 1.3fr); gap:20px; align-items:start }
+.card { background:white; border:1px solid var(--edge); border-radius:15px; box-shadow:0 4px 14px #164c4010; min-width:0; padding:24px }
+.kicker, th, footer, header, .hint { font-size:.88rem }
+.kicker { color:var(--deep); letter-spacing:.07em; font-size:.75rem; font-weight:750; text-transform:uppercase; margin-bottom:9px }
+.hint, footer, th { color:var(--muted) }
+table { margin:14px 0; width:100%; border-spacing:0; font-variant-numeric:tabular-nums }
+th, td { text-align:center; padding:10px 2px }
+tbody tr { cursor:pointer }
+tbody tr:hover { background:#f2f8f5 }
+tbody td:first-child { border-radius:8px 0 0 8px }
+tbody td:last-child { border-radius:0 8px 8px 0 }
+tbody tr.selected { color:#fff; background:var(--deep); font-weight:650 }
+label { display:block; cursor:pointer }
+input { margin:0 6px 0 0; accent-color:#ffd474; vertical-align:middle }
+input:focus-visible { outline:3px solid #edaa38 }
+tfoot td, tfoot th { border-top:1px solid var(--edge); font-weight:700; color:var(--ink) }
+#steps { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:24px }
+#steps button { flex:1; padding:10px 6px; font-size:.88rem; border-radius:7px; background:var(--paper) }
+#steps button:hover, .back:hover { background:#e1efec }
+#steps button[aria-pressed=true], #next { background:var(--deep); color:white }
+#explain { margin:12px 0 16px; line-height:1.55 }
+#focus { padding:12px 15px; background:#fcf3d9; border-left:3px solid #dea227; border-radius:0 7px 7px 0; margin-bottom:16px }
+pre { margin:0 0 14px; background:#132f33; color:#e0f9eb; border-radius:9px; padding:15px 17px; font: .87rem/1.52 ui-monospace, monospace; white-space:pre-wrap; overflow-wrap:anywhere }
+#source { overflow-wrap:anywhere }
+.actions { border-top:1px solid var(--edge); padding-top:18px; margin-top:22px }
+.actions button { padding:10px 14px; border-radius:8px }
+#next:hover { background:#093d36 }
+button:disabled { opacity:.4; cursor:default }
+footer { margin-top:24px }
+@media (max-width:865px) {
+  .layout { grid-template-columns:1fr }
+  main { max-width:660px; padding:0 14px 30px }
+  .card { padding:17px }
+  th, td { padding:7px 2px }
+  th, #steps button { font-size:.80rem }
+  #steps { gap:3px; margin-bottom:18px }
+  #steps button { padding:11px 3px }
+  h1 { margin-top:22px }
+  header { padding:16px 0 }
+}
+</style>
+</head>
+<body>
+<main>
+<header><a href="../docs_proposals/developers/architecture.html">← Developer guide</a>
+<a href="https://github.com/Equal-Vote/bettervoting/blob/176a970b5a046022421edf63b4719520bc780839/packages/backend/src/Tabulators/Star.test.ts#L24-L42">Star.test.ts · #1776 ↗</a></header>
+<h1>Follow a ballot through BetterVoting</h1>
+<p class="intro">Pick a ballot and step through the code. Start with ballot 5 to see how it gives equal support in a tiebreak and still helps Robot win the runoff.</p>
+<noscript>Enable JavaScript for this walkthrough or read <a href="../docs_proposals/developers/architecture.html#why-angel-finishes-second">the worked example</a>.</noscript>
+<div class="layout">
+<section class="card">
+<div class="kicker">Test data · One seat</div>
+<h2 id="ballot-heading">Six STAR ballots</h2>
+<table aria-labelledby="ballot-heading">
+<thead><tr><th scope="col">Ballot</th><th scope="col">Robot</th><th scope="col">Blacksmith</th><th scope="col">Angel</th></tr></thead>
+<tbody id="ballots"></tbody>
+<tfoot><tr id="totals"><th scope="row">Stars</th></tr></tfoot>
+</table>
+<p class="hint">Each row is one voter’s scores from zero to five stars. Selecting a row highlights its contribution. All six ballots stay in the count.</p>
+</section>
+<section class="card">
+<div id="steps" role="group" aria-label="Follow the request"></div>
+<div aria-live="polite" aria-atomic="true">
+<div class="kicker" id="progress"></div>
+<h2 id="title"></h2>
+<p id="explain"></p>
+<p id="focus"></p>
+<pre id="example"></pre>
+</div>
+<a id="source"></a>
+<div class="actions"><button class="back" id="back">← Back</button><button id="next"></button></div>
+</section>
+</div>
+<footer><span>Synthetic example · Selected fields only · Runs in your browser</span>
+<a href="../docs_proposals/developers/architecture.html#your-first-debugging-session">Try it in your debugger →</a></footer>
+</main>
+<script>
+// The fixed six-ballot example from Star.test.ts, issue 1776.
+// These two comparisons are specific to that test.
+const rows = [[0,1,0],[1,5,0],[5,0,3],[1,3,4],[5,2,2],[2,2,4]];
+const names = ['Robot', 'Blacksmith', 'Angel'];
+const ids = ['robot', 'blacksmith', 'angel'];
+const stages = ['Submit', 'Save', 'Read', 'Tiebreak', 'Runoff'];
+const byId = id => document.getElementById(id);
+const root = 'https://github.com/Equal-Vote/bettervoting/blob/176a970b5a046022421edf63b4719520bc780839/packages/';
+let selected = 4;
+let stage = 0;
+
+function show() {
+  const scores = rows[selected];
+  const ballot = 'Ballot ' + (selected + 1);
+  const marks = Object.fromEntries(ids.map((id,i) => [id,scores[i]]));
+  const vote = ids.map((id,i) => ({candidate_id:id, score:scores[i]}));
+  const mapping = vote.map(v => '  { candidate_id: "' + v.candidate_id + '", score: ' + v.score + ' }').join(',\n');
+  const details = [
+    ['Match scores to candidates',
+      'VotePage pairs each score with a candidate ID. The browser sends the ballot to Express. These short IDs stand in for the IDs in a saved election.',
+      ballot + ' gives Robot ' + scores[0] + ', Blacksmith ' + scores[1] + ' and Angel ' + scores[2] + ' stars.',
+      'POST /API/Election/:id/vote\n\nballot.votes[0].scores = [\n' + mapping + '\n]',
+      'VotePage.tsx', 'frontend/src/components/Election/Voting/VotePage.tsx#L207-L244'],
+    ['Save the current version',
+      'The server checks voter eligibility and validates the submission. CastVoteStore saves the ballot and any change to the voter roll together. A receipt job can run after the write.',
+      ballot + ' is now one of six current ballots. The server will count them when someone requests results.',
+      'ballotDB  ·  selected fields\nhead = true\nvotes[0].race_id = "demo"\nvotes[0].scores = [\n' + mapping + '\n]',
+      'CastVoteStore.ts', 'backend/src/Models/CastVoteStore.ts#L27-L74'],
+    ['Prepare the race',
+      'Opening Results starts a separate request. The server checks access, reads current ballots and groups votes by race. For this race it builds a list of marks indexed by candidate ID.',
+      ballot + ' contributes this row to the list. In the Sandbox, the server builds marks directly from the practice scores.',
+      'GET /API/ElectionResult/:id\n\nrawVote.marks = ' + JSON.stringify(marks,null,2),
+      'BallotProjection.ts', 'backend/src/Tabulators/BallotProjection.ts#L162-L185']
+  ];
+  // Both rounds use the same rows. The candidates being compared change.
+  for (const [a,b] of [[2,1],[0,2]]) {
+    const left = names[a], right = names[b];
+    const preferred = (i,j) => rows.filter(r => r[i] > r[j]).length;
+    const l = preferred(a,b), r = preferred(b,a);
+    const equal = rows.length - l - r;
+    const effect = scores[a] === scores[b] ?
+      ' gives equal support. Neither candidate receives a preference vote.' :
+      ' favors ' + names[scores[a] > scores[b] ? a : b] + '.';
+    const focus = ballot + ' scores ' + left + ' ' + scores[a] + ' and ' + right + ' ' + scores[b] + '. It' + effect;
+    const count = left + ' ' + l + '  ·  ' + right + ' ' + r + '\nEqual support ' + equal;
+    const tie = a === 2;
+    details.push([
+      tie ? 'Choose the second finalist' : 'Count the runoff',
+      tie ? 'Robot leads with 14 stars. Angel and Blacksmith tie at 13 each. The STAR tabulator compares just those two candidates. Angel wins the second spot, 3 to 2.' :
+        'Compare Robot and Angel on all six ballots. Robot wins 3 to 2. One ballot gives both zero stars, so Robot has 3 of the 5 votes with a preference.',
+      focus,
+      count + (tie ? '\n\nroundResults[0].tieBreakType\n→ "head_to_head"' :
+        '\n\nroundResults[0].winners[0].name\n→ "Robot"\nroundResults[0].runner_up[0].name\n→ "Angel"'),
+      'Star.ts', 'backend/src/Tabulators/Star.ts' + (tie ? '#L54-L131' : '#L163-L203')
+    ]);
+  }
+  const [title, explain, focus, example, file, source] = details[stage];
+  for (const [id,txt] of Object.entries({title,explain,focus,example})) byId(id).textContent = txt;
+  byId('progress').textContent = ballot + '  ·  Step ' + (stage+1) + ' of ' + stages.length;
+  byId('source').href = root + source;
+  byId('source').textContent = 'Read ' + file + ' on GitHub ↗';
+  byId('back').disabled = stage === 0;
+  byId('next').textContent = stage === stages.length-1 ? 'Start over ↺' : 'Next · ' + stages[stage+1] + ' →';
+  [...byId('steps').children].forEach((btn,i) => btn.setAttribute('aria-pressed',String(i===stage)));
+  [...byId('ballots').rows].forEach((tr,i) => tr.classList.toggle('selected',i===selected));
+}
+
+rows.forEach((scores,i) => {
+  const tr = byId('ballots').insertRow();
+  const label = document.createElement('label');
+  const input = document.createElement('input');
+  input.type='radio';
+  input.name='ballot';
+  input.setAttribute('aria-label','Ballot '+(i+1));
+  input.checked = i === selected;
+  input.onchange = () => { selected=i; show(); };
+  label.append(input,String(i+1));
+  tr.insertCell().append(label);
+  scores.forEach(score => { tr.insertCell().textContent = score; });
+  tr.onclick = e => { if (!e.target.closest('label')) input.click(); };
+});
+ids.forEach((id,i) => { byId('totals').insertCell().textContent = rows.reduce((sum,r)=>sum+r[i],0); });
+stages.forEach((name,i) => {
+  const button = document.createElement('button');
+  button.textContent = name;
+  button.onclick = () => { stage=i; show(); };
+  byId('steps').append(button);
+});
+byId('back').onclick = () => { if (stage > 0) stage--; show(); };
+byId('next').onclick = () => { stage = (stage+1) % stages.length; show(); };
+show();
+</script>
+</body>
+</html>
