@@ -310,3 +310,7 @@ From the #1350 comment, in priority order:
 2. **Q7 — should #1350 be split four ways?** Would let deliverable (i) land immediately.
 3. **Q5 — the mid-election flip.** `setPublicResults` has no state guard, so a voter can be shown a ballot with results hidden and have that change under them. Copy can't fix it.
 4. **Q4 — should `getAnonymizedBallots` be unauthenticated in any state?** One anonymous GET returns full ballots by stable id. The creation wizard turns the flag on by default and never shows the creator that choice.
+
+## Licence
+
+Free to use, change and republish under the [MIT licence](https://github.com/masiarek/bettervoting-qa/blob/master/LICENSE). That covers the notes and test cases written here. Code quoted or patched from [BetterVoting](https://github.com/Equal-Vote/bettervoting) stays under its own licence, AGPL-3.0.
